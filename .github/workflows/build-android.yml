@@ -1,0 +1,52 @@
+name: Build Krita Android APK (Qt5)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    container:
+      image: invent-registry.kde.org/sysadmin/ci-images/android-qt515:latest
+      options: --user root
+
+    env:
+      KDECI_ANDROID_ABI: arm64-v8a
+      KDECI_CC_CACHE: /github/workspace/ccache
+      KDECI_CACHE_PATH: /github/workspace/cache
+      KDECI_GITLAB_SERVER: https://kde.org
+      KDECI_PACKAGE_PROJECT: teams/ci-artifacts/krita-android-qt515
+
+    steps:
+      - name: Free up disk space
+        run: |
+          rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch KDE CI utilities
+        run: |
+          git clone https://kde.org
+          git clone https://kde.org krita-deps-management/ci-utilities
+
+      - name: Configure and Build Krita
+        run: |
+          python3 -u krita-deps-management/tools/generate-deps-file.py -s branch-corrected-deps.yml -o .kde-ci.yml
+          python3 -u krita-deps-management/ci-utilities/run-ci-build.py \
+            --project krita \
+            --branch master \
+            --platform Android/$KDECI_ANDROID_ABI/Qt5/Shared \
+            --only-build \
+            --skip-publishing
+
+      - name: Package APK
+        run: |
+          python3 -u build-tools/ci-scripts/build-android-package.py
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Krita-Custom-Android-Qt5-arm64
+          path: _packaging/*.apk
