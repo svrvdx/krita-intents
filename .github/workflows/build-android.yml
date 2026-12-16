@@ -45,7 +45,9 @@ jobs:
 
       - name: Configure and Build Krita
         run: |
-          python3 -u krita-deps-management/tools/generate-deps-file.py -s branch-corrected-deps.yml -o .kde-ci.yml
+          if [ ! -f .kde-ci.yml ]; then
+            python3 -u krita-deps-management/tools/generate-deps-file.py -s krita-deps-management/latest/krita-deps.yml -o .kde-ci.yml
+          fi
           python3 -u krita-deps-management/ci-utilities/run-ci-build.py \
             --project krita \
             --branch master \
