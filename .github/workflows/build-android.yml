@@ -15,7 +15,7 @@ jobs:
       KDECI_BUILD_TYPE: Release
       KDECI_CC_CACHE: /tmp/ccache
       KDECI_CACHE_PATH: /tmp/cache
-      KDECI_GITLAB_SERVER: https://kde.org
+      KDECI_GITLAB_SERVER: https://invent.kde.org
       KDECI_PACKAGE_PROJECT: teams/ci-artifacts/krita-android-arm64-v8a
       KDECI_REPO_METADATA_PATH: /__w/krita-intents/krita-intents/krita-deps-management/repo-metadata
       KDECI_COMPRESS_PACKAGES_ON_DOWNLOAD: "False"
