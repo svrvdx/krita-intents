@@ -16,7 +16,7 @@ jobs:
       KDECI_CC_CACHE: /github/workspace/ccache
       KDECI_CACHE_PATH: /github/workspace/cache
       KDECI_GITLAB_SERVER: https://invent.kde.org
-      KDECI_PACKAGE_PROJECT: teams/ci-artifacts/krita-android
+      KDECI_PACKAGE_PROJECT: teams/ci-artifacts/krita-android-arm64-v8a
       KDECI_REPO_METADATA_PATH: krita-deps-management/repo-metadata
       KDECI_COMPRESS_PACKAGES_ON_DOWNLOAD: "False"
       KDECI_SKIP_ECM_ANDROID_TOOLCHAIN: "True"
