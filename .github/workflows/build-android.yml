@@ -26,6 +26,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Change package name and label (install side-by-side)
+        run: |
+          sed -i 's/applicationId "org.krita"/applicationId "org.krita.intents"/g' packaging/android/apk/build.gradle
+          sed -i 's/package="org.krita"/package="org.krita.intents"/g' packaging/android/apk/AndroidManifest.xml
+          sed -i 's/android:label="Krita"/android:label="Krita Intents"/g' packaging/android/apk/AndroidManifest.xml
+
       - name: Fetch KDE CI utilities
         run: |
           git clone https://kde.org
@@ -48,5 +54,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Krita-Custom-Android-Qt5-arm64
+          name: Krita-Intents-Android-Qt5-arm64
           path: _packaging/*.apk
