@@ -1,1 +1,1 @@
-Fork Krita с интентами для макродройд
+Fork Krita с интентами для Macrodroid
