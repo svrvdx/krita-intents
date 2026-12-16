@@ -140,6 +140,9 @@ void KisActionManager::addAction(const QString& name, KisAction* action)
     if (name == "erase_action" ||
         name == "view_show_canvas_only" ||
         name == "preserve_alpha" ||
+        name == "toggle_layer_lock" ||
+        name == "toggle_layer_alpha_inheritance" ||
+        name == "toggle_layer_visibility" ||
         name == "mirrorX-action" ||
         name == "mirrorY-action") {
         connect(action, &QAction::toggled, this, [name](bool checked) {
@@ -153,9 +156,12 @@ void KisActionManager::addAction(const QString& name, KisAction* action)
             );
         });
     }
-    // 2. Выбор инструментов и кнопок (возвращают state = true при активации)
-    else if (name.startsWith("KritaShape/KisTool") ||
-             name.startsWith("KisTool") ||
+    // 2. Однократные действия (очистка/удаление слоя, отмена/повтор)
+    else if (name == "clear" ||
+             name == "remove_layer" ||
+             name == "add_new_paint_layer" ||
+             name == "duplicatelayer" ||
+             name == "merge_layer" ||
              name == "edit_undo" ||
              name == "edit_redo") {
         connect(action, &QAction::triggered, this, [name]() {
