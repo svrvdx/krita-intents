@@ -613,38 +613,27 @@ void KisViewManager::setCurrentView(KisView *view)
         );
     };
 
+    static int lastSz = -1;
+    static int lastOp = -1;
     if (d->currentImageView) {
-        // 1. Реальная смена инструмента (кисть, трансформация/move, выделение от руки и др.)
         d->viewConnections.addConnection(&d->toolManager, &KoToolManager::changedTool, this, [this, sendAndroidVal](KoCanvasController*) {
             sendAndroidVal("tool_changed", true, d->toolManager.activeToolId());
         });
 
-        // 2. Размер кисти (в пикселях, только при изменении целого значения)
-        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigSizeChanged, this, [sendAndroidVal](qreal size) {
-            static int lastSize = -1;
-            int curSize = qRound(size);
-            if (curSize != lastSize) {
-                lastSize = curSize;
-                sendAndroidVal("brush_size", true, QString::number(curSize));
-            }
+        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigSizeChanged, this, [sendAndroidVal](qreal sz) {
+            int val = qRound(sz);
+            if (val != lastSz) { lastSz = val; sendAndroidVal("brush_size", true, QString::number(val)); }
         });
 
-        // 3. Прозрачность кисти (в процентах 0-100)
         d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigOpacityChanged, this, [sendAndroidVal](qreal op) {
-            static int lastOp = -1;
-            int curOp = qRound(op * 100.0);
-            if (curOp != lastOp) {
-                lastOp = curOp;
-                sendAndroidVal("brush_opacity", true, QString::number(curOp));
-            }
+            int val = qRound(op * 100.0);
+            if (val != lastOp) { lastOp = val; sendAndroidVal("brush_opacity", true, QString::number(val)); }
         });
 
-        // 4. Активный слой (имя и непрозрачность в процентах 0-100)
         d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigNodeChanged, this, [sendAndroidVal](const KisNodeSP node) {
             if (!node) return;
             sendAndroidVal("active_layer_name", true, node->name());
-            int layerOp = qRound(node->opacity() * 100.0 / 255.0);
-            sendAndroidVal("layer_opacity", true, QString::number(layerOp));
+            sendAndroidVal("layer_opacity", true, QString::number(qRound(node->opacity() * 100.0 / 255.0)));
         });
     }
 #endif
