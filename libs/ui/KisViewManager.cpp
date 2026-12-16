@@ -619,11 +619,12 @@ void KisViewManager::setCurrentView(KisView *view)
         d->viewConnections.addConnection(&d->toolManager, &KoToolManager::changedTool, this, [this](KoCanvasController*) {
             kritaSendVal("tool_changed", true, d->toolManager.activeToolId());
         });
-        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigSizeChanged, this, [](qreal pSz) {
-            kritaSendVal("brush_size", true, QString::number(qRound(pSz)));
-        });
-        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigOpacityChanged, this, [](qreal pOp) {
-            kritaSendVal("brush_opacity", true, QString::number(qRound(pOp * 100.0)));
+        d->viewConnections.addConnection(canvasResourceProvider()->resourceManager(), &KoCanvasResourceProvider::canvasResourceChanged, this, [](int key, const QVariant &v) {
+            if (key == KoCanvasResource::Size) {
+                kritaSendVal("brush_size", true, QString::number(qRound(v.toReal())));
+            } else if (key == KoCanvasResource::Opacity) {
+                kritaSendVal("brush_opacity", true, QString::number(qRound(v.toReal() * 100.0)));
+            }
         });
         d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigNodeChanged, this, [](const KisNodeSP node) {
             if (!node) return;
