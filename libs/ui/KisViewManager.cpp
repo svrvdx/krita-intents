@@ -461,6 +461,36 @@ static void kritaSendVal(const QString &ev, bool st, const QString &val) {
         jVal.object<jstring>()
     );
 }
+static void kritaSendNode(const KisNodeSP node) {
+    if (!node) return;
+    QAndroidJniObject jName = QAndroidJniObject::fromString(node->name());
+    int op = qRound(node->opacity() * 100.0 / 255.0);
+    bool locked = node->userLocked();
+    bool vis = node->visible();
+    bool inherit = false;
+    bool alphaLock = false;
+
+    const KisLayer *layer = qobject_cast<const KisLayer*>(node.data());
+    if (layer) {
+        inherit = layer->alphaChannelDisabled();
+    }
+    const KisPaintLayer *paintLayer = qobject_cast<const KisPaintLayer*>(node.data());
+    if (paintLayer) {
+        alphaLock = paintLayer->alphaLocked();
+    }
+
+    QAndroidJniObject::callStaticMethod<void>(
+        "org/krita/android/MainActivity",
+        "sendKritaLayerEvent",
+        "(Ljava/lang/String;IZZZZ)V",
+        jName.object<jstring>(),
+        static_cast<jint>(op),
+        static_cast<jboolean>(locked),
+        static_cast<jboolean>(vis),
+        static_cast<jboolean>(inherit),
+        static_cast<jboolean>(alphaLock)
+    );
+}
 #endif
 
 void KisViewManager::setCurrentView(KisView *view)
@@ -627,11 +657,13 @@ void KisViewManager::setCurrentView(KisView *view)
             }
         });
         d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigNodeChanged, this, [](const KisNodeSP node) {
-            if (!node) return;
-            kritaSendVal("active_layer_name", true, node->name());
-            kritaSendVal("layer_opacity", true, QString::number(qRound(node->opacity() * 100.0 / 255.0)));
+            kritaSendNode(node);
         });
-    }
+        if (image()) {
+            d->viewConnections.addConnection(image(), &KisImage::sigNodeChanged, this, [this](KisNodeSP node) {
+                if (node == activeNode()) kritaSendNode(node);
+            });
+        }
 #endif
 
     Q_EMIT viewChanged();
