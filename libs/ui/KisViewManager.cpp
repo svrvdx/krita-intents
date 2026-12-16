@@ -613,27 +613,34 @@ void KisViewManager::setCurrentView(KisView *view)
         );
     };
 
-    static int lastSz = -1;
-    static int lastOp = -1;
+    static int s_lastBrushSz = -1;
+    static int s_lastBrushOp = -1;
     if (d->currentImageView) {
         d->viewConnections.addConnection(&d->toolManager, &KoToolManager::changedTool, this, [this, sendAndroidVal](KoCanvasController*) {
             sendAndroidVal("tool_changed", true, d->toolManager.activeToolId());
         });
 
-        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigSizeChanged, this, [sendAndroidVal](qreal sz) {
-            int val = qRound(sz);
-            if (val != lastSz) { lastSz = val; sendAndroidVal("brush_size", true, QString::number(val)); }
+        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigSizeChanged, this, [sendAndroidVal](qreal pSz) {
+            int androidBrushSz = qRound(pSz);
+            if (androidBrushSz != s_lastBrushSz) {
+                s_lastBrushSz = androidBrushSz;
+                sendAndroidVal("brush_size", true, QString::number(androidBrushSz));
+            }
         });
 
-        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigOpacityChanged, this, [sendAndroidVal](qreal op) {
-            int val = qRound(op * 100.0);
-            if (val != lastOp) { lastOp = val; sendAndroidVal("brush_opacity", true, QString::number(val)); }
+        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigOpacityChanged, this, [sendAndroidVal](qreal pOp) {
+            int androidBrushOp = qRound(pOp * 100.0);
+            if (androidBrushOp != s_lastBrushOp) {
+                s_lastBrushOp = androidBrushOp;
+                sendAndroidVal("brush_opacity", true, QString::number(androidBrushOp));
+            }
         });
 
         d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigNodeChanged, this, [sendAndroidVal](const KisNodeSP node) {
             if (!node) return;
             sendAndroidVal("active_layer_name", true, node->name());
-            sendAndroidVal("layer_opacity", true, QString::number(qRound(node->opacity() * 100.0 / 255.0)));
+            int androidLayerOp = qRound(node->opacity() * 100.0 / 255.0);
+            sendAndroidVal("layer_opacity", true, QString::number(androidLayerOp));
         });
     }
 #endif
