@@ -13,15 +13,17 @@ jobs:
     env:
       KDECI_ANDROID_ABI: arm64-v8a
       KDECI_BUILD_TYPE: Release
-      KDECI_CC_CACHE: /github/workspace/ccache
-      KDECI_CACHE_PATH: /github/workspace/cache
-      KDECI_GITLAB_SERVER: https://invent.kde.org
+      KDECI_CC_CACHE: /tmp/ccache
+      KDECI_CACHE_PATH: /tmp/cache
+      KDECI_GITLAB_SERVER: https://kde.org
       KDECI_PACKAGE_PROJECT: teams/ci-artifacts/krita-android-arm64-v8a
-      KDECI_REPO_METADATA_PATH: krita-deps-management/repo-metadata
+      KDECI_REPO_METADATA_PATH: /__w/krita-intents/krita-intents/krita-deps-management/repo-metadata
       KDECI_COMPRESS_PACKAGES_ON_DOWNLOAD: "False"
       KDECI_SKIP_ECM_ANDROID_TOOLCHAIN: "True"
+      CMAKE_TOOLCHAIN_FILE: /__w/krita-intents/krita-intents/krita-deps-management/tools/android-toolchain-krita.cmake
       KRITACI_ANDROID_PACKAGE_TYPE: debug
       KRITACI_SKIP_UPLOAD_NIGHTLY_PACKAGE: "True"
+      KDECI_WORKDIR_PATH: /tmp/wd
 
     steps:
       - name: Free up disk space
@@ -40,15 +42,18 @@ jobs:
 
       - name: Fetch KDE CI utilities
         run: |
-         git clone https://invent.kde.org/packaging/krita-deps-management.git
-         git clone https://invent.kde.org/packaging/krita-ci-utilities.git krita-deps-management/ci-utilities
-
+          git config --global --add safe.directory /__w/krita-intents/krita-intents
+          git clone https://kde.org --depth=1
+          git clone https://kde.org krita-deps-management/ci-utilities --depth=1
+          python3 -m venv venv --upgrade-deps
+          . venv/bin/activate
+          pip install -r krita-deps-management/requirements.txt
 
       - name: Configure and Build Krita
         run: |
-          if [ ! -f .kde-ci.yml ]; then
-            python3 -u krita-deps-management/tools/generate-deps-file.py -s krita-deps-management/latest/krita-deps.yml -o .kde-ci.yml
-          fi
+          . venv/bin/activate
+          unset VIRTUAL_ENV
+          python3 -u krita-deps-management/tools/generate-deps-file.py -s krita-deps-management/latest/krita-deps.yml -o .kde-ci.yml
           python3 -u krita-deps-management/ci-utilities/run-ci-build.py \
             --project krita \
             --branch master \
@@ -58,7 +63,10 @@ jobs:
 
       - name: Package APK
         run: |
+          . venv/bin/activate
+          unset VIRTUAL_ENV
           python3 -u build-tools/ci-scripts/build-android-package.py
+          mv /tmp/wd/krita/_packaging .
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
