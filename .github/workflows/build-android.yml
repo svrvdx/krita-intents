@@ -24,6 +24,10 @@ jobs:
       KRITACI_ANDROID_PACKAGE_TYPE: debug
       KRITACI_SKIP_UPLOAD_NIGHTLY_PACKAGE: "True"
       KDECI_WORKDIR_PATH: /tmp/wd
+      KDECI_EXTRA_CMAKE_ARGS: "-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
+      CCACHE_DIR: /tmp/ccache
+      CCACHE_MAXSIZE: 4G
+
 
     steps:
       - name: Free up disk space
@@ -38,6 +42,16 @@ jobs:
         run: |
           sed -i 's/applicationId "org.krita"/applicationId "org.krita.intents"/g' packaging/android/apk/build.gradle
           sed -i 's/android:label="Krita"/android:label="Krita Intents"/g' packaging/android/apk/AndroidManifest.xml
+      
+      - name: Cache ccache and KDE dependencies
+        uses: actions/cache@v4
+        with:
+         path: |
+          /tmp/ccache
+          /tmp/cache
+         key: krita-android-arm64-${{ github.sha }}
+         restore-keys: |
+          krita-android-arm64-
 
       - name: Fetch KDE CI utilities
         run: |
