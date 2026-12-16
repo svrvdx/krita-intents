@@ -448,6 +448,21 @@ void KisViewManager::slotViewRemoved(KisView *view)
     }
 }
 
+#ifdef Q_OS_ANDROID
+static void kritaSendVal(const QString &ev, bool st, const QString &val) {
+    QAndroidJniObject jEv = QAndroidJniObject::fromString(ev);
+    QAndroidJniObject jVal = QAndroidJniObject::fromString(val);
+    QAndroidJniObject::callStaticMethod<void>(
+        "org/krita/android/MainActivity",
+        "sendKritaEventValue",
+        "(Ljava/lang/String;ZLjava/lang/String;)V",
+        jEv.object<jstring>(),
+        static_cast<jboolean>(st),
+        jVal.object<jstring>()
+    );
+}
+#endif
+
 void KisViewManager::setCurrentView(KisView *view)
 {
     if (d->currentImageView) {
@@ -599,48 +614,21 @@ void KisViewManager::setCurrentView(KisView *view)
     canvasResourceProvider()->slotImageSizeChanged();
     canvasResourceProvider()->slotOnScreenResolutionChanged();
 
-    #ifdef Q_OS_ANDROID
-    auto sendAndroidVal = [](const QString &ev, bool st, const QString &val) {
-        QAndroidJniObject jEv = QAndroidJniObject::fromString(ev);
-        QAndroidJniObject jVal = QAndroidJniObject::fromString(val);
-        QAndroidJniObject::callStaticMethod<void>(
-            "org/krita/android/MainActivity",
-            "sendKritaEventValue",
-            "(Ljava/lang/String;ZLjava/lang/String;)V",
-            jEv.object<jstring>(),
-            static_cast<jboolean>(st),
-            jVal.object<jstring>()
-        );
-    };
-
-    static int s_lastBrushSz = -1;
-    static int s_lastBrushOp = -1;
+#ifdef Q_OS_ANDROID
     if (d->currentImageView) {
-        d->viewConnections.addConnection(&d->toolManager, &KoToolManager::changedTool, this, [this, sendAndroidVal](KoCanvasController*) {
-            sendAndroidVal("tool_changed", true, d->toolManager.activeToolId());
+        d->viewConnections.addConnection(&d->toolManager, &KoToolManager::changedTool, this, [this](KoCanvasController*) {
+            kritaSendVal("tool_changed", true, d->toolManager.activeToolId());
         });
-
-        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigSizeChanged, this, [sendAndroidVal](qreal pSz) {
-            int androidBrushSz = qRound(pSz);
-            if (androidBrushSz != s_lastBrushSz) {
-                s_lastBrushSz = androidBrushSz;
-                sendAndroidVal("brush_size", true, QString::number(androidBrushSz));
-            }
+        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigSizeChanged, this, [](qreal pSz) {
+            kritaSendVal("brush_size", true, QString::number(qRound(pSz)));
         });
-
-        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigOpacityChanged, this, [sendAndroidVal](qreal pOp) {
-            int androidBrushOp = qRound(pOp * 100.0);
-            if (androidBrushOp != s_lastBrushOp) {
-                s_lastBrushOp = androidBrushOp;
-                sendAndroidVal("brush_opacity", true, QString::number(androidBrushOp));
-            }
+        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigOpacityChanged, this, [](qreal pOp) {
+            kritaSendVal("brush_opacity", true, QString::number(qRound(pOp * 100.0)));
         });
-
-        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigNodeChanged, this, [sendAndroidVal](const KisNodeSP node) {
+        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigNodeChanged, this, [](const KisNodeSP node) {
             if (!node) return;
-            sendAndroidVal("active_layer_name", true, node->name());
-            int androidLayerOp = qRound(node->opacity() * 100.0 / 255.0);
-            sendAndroidVal("layer_opacity", true, QString::number(androidLayerOp));
+            kritaSendVal("active_layer_name", true, node->name());
+            kritaSendVal("layer_opacity", true, QString::number(qRound(node->opacity() * 100.0 / 255.0)));
         });
     }
 #endif
