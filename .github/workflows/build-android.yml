@@ -17,7 +17,7 @@ jobs:
       KDECI_CACHE_PATH: /github/workspace/cache
       KDECI_GITLAB_SERVER: https://invent.kde.org
       KDECI_PACKAGE_PROJECT: teams/ci-artifacts/krita-android-qt515
-      KDECI_REPO_METADATA_PATH: /github/workspace/krita-deps-management/repo-metadata
+      KDECI_REPO_METADATA_PATH: krita-deps-management/repo-metadata
       KDECI_COMPRESS_PACKAGES_ON_DOWNLOAD: "False"
       KDECI_SKIP_ECM_ANDROID_TOOLCHAIN: "True"
       KRITACI_ANDROID_PACKAGE_TYPE: debug
@@ -40,9 +40,10 @@ jobs:
 
       - name: Fetch KDE CI utilities
         run: |
-          git clone https://invent.kde.org/packaging/krita-deps-management.git
-          git clone https://invent.kde.org/packaging/krita-ci-utilities.git krita-deps-management/ci-utilities
-
+         git clone https://kde.org
+         git clone https://kde.org krita-deps-management/ci-utilities
+         git clone https://kde.org krita-deps-management/repo-metadata
+       
       - name: Configure and Build Krita
         run: |
           if [ ! -f .kde-ci.yml ]; then
