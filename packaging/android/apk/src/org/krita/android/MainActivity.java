@@ -26,7 +26,6 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 import android.widget.Toast;
-import android.content.Intent;
 
 import androidx.annotation.RequiresApi;
 
@@ -83,6 +82,7 @@ public static void sendKritaEvent(String eventName, boolean state) {
         SDLAudioManager.nativeSetupJNI();
 
         super.onCreate(savedInstanceState);
+        s_instance = this;
         Log.i(TAG, "TouchSlop: " + ViewConfiguration.get(this).getScaledTouchSlop());
         Log.i(TAG, "LibsLoaded");
         haveLibsLoaded = true;
