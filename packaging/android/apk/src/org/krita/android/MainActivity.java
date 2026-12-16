@@ -55,6 +55,20 @@ public class MainActivity extends QtActivity {
     public static void sendKritaEvent(String eventName, boolean state) {
         sendKritaEventValue(eventName, state, "");
     }
+    public static void sendKritaLayerEvent(String layerName, int opacityPercent, boolean locked, boolean visible, boolean inheritAlpha, boolean alphaLocked) {
+        if (s_instance != null) {
+            Intent intent = new Intent("org.krita.android.EVENT");
+            intent.setPackage("com.arlosoft.macrodroid");
+            intent.putExtra("event_name", "layer_changed");
+            intent.putExtra("layer_name", layerName);
+            intent.putExtra("layer_opacity", String.valueOf(opacityPercent));
+            intent.putExtra("layer_locked", locked);
+            intent.putExtra("layer_visible", visible);
+            intent.putExtra("layer_inherit_alpha", inheritAlpha);
+            intent.putExtra("alpha_locked", alphaLocked);
+            s_instance.sendBroadcast(intent);
+        }
+    }
 
     public static void sendKritaEventValue(String eventName, boolean state, String value) {
         if (s_instance != null) {
