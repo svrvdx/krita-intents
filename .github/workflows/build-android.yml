@@ -37,7 +37,6 @@ jobs:
       - name: Change package name and label (install side-by-side)
         run: |
           sed -i 's/applicationId "org.krita"/applicationId "org.krita.intents"/g' packaging/android/apk/build.gradle
-          sed -i 's/package="org.krita"/package="org.krita.intents"/g' packaging/android/apk/AndroidManifest.xml
           sed -i 's/android:label="Krita"/android:label="Krita Intents"/g' packaging/android/apk/AndroidManifest.xml
 
       - name: Fetch KDE CI utilities
