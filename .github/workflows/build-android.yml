@@ -42,9 +42,8 @@ jobs:
         run: |
          git clone https://invent.kde.org/packaging/krita-deps-management.git
          git clone https://invent.kde.org/packaging/krita-ci-utilities.git krita-deps-management/ci-utilities
-         git clone https://invent.kde.org/sysadmin/repo-metadata.git krita-deps-management/repo-metadata
 
-       
+
       - name: Configure and Build Krita
         run: |
           if [ ! -f .kde-ci.yml ]; then
