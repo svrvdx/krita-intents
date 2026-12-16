@@ -40,9 +40,9 @@ jobs:
 
       - name: Fetch KDE CI utilities
         run: |
-         git clone https://kde.org
-         git clone https://kde.org krita-deps-management/ci-utilities
-         git clone https://kde.org krita-deps-management/repo-metadata
+         git clone https://invent.kde.org
+         git clone https://invent.kde.org krita-deps-management/ci-utilities
+         git clone https://invent.kde.org krita-deps-management/repo-metadata
        
       - name: Configure and Build Krita
         run: |
