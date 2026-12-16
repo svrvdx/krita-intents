@@ -51,6 +51,9 @@ jobs:
 
       - name: Configure and Build Krita
         run: |
+         . /var/lib/ci-files/setup-environment.sh
+         . venv/bin/activate
+         unset VIRTUAL_ENV
           . venv/bin/activate
           unset VIRTUAL_ENV
           python3 -u krita-deps-management/tools/generate-deps-file.py -s krita-deps-management/latest/krita-deps.yml -o .kde-ci.yml
@@ -63,6 +66,9 @@ jobs:
 
       - name: Package APK
         run: |
+         . /var/lib/ci-files/setup-environment.sh
+         . venv/bin/activate
+         unset VIRTUAL_ENV
           . venv/bin/activate
           unset VIRTUAL_ENV
           python3 -u build-tools/ci-scripts/build-android-package.py
