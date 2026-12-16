@@ -136,7 +136,12 @@ void KisActionManager::addAction(const QString& name, KisAction* action)
     d->actions.append(action);
     action->setActionManager(this);
 #ifdef Q_OS_ANDROID
-    if (name == "erase_action" || name == "view_show_canvas_only") {
+    // 1. Переключатели (возвращают state = true или false)
+    if (name == "erase_action" ||
+        name == "view_show_canvas_only" ||
+        name == "preserve_alpha" ||
+        name == "mirrorX-action" ||
+        name == "mirrorY-action") {
         connect(action, &QAction::toggled, this, [name](bool checked) {
             QAndroidJniObject jName = QAndroidJniObject::fromString(name);
             QAndroidJniObject::callStaticMethod<void>(
@@ -145,6 +150,22 @@ void KisActionManager::addAction(const QString& name, KisAction* action)
                 "(Ljava/lang/String;Z)V",
                 jName.object<jstring>(),
                 static_cast<jboolean>(checked)
+            );
+        });
+    }
+    // 2. Выбор инструментов и кнопок (возвращают state = true при активации)
+    else if (name.startsWith("KritaShape/KisTool") ||
+             name.startsWith("KisTool") ||
+             name == "edit_undo" ||
+             name == "edit_redo") {
+        connect(action, &QAction::triggered, this, [name]() {
+            QAndroidJniObject jName = QAndroidJniObject::fromString(name);
+            QAndroidJniObject::callStaticMethod<void>(
+                "org/krita/android/MainActivity",
+                "sendKritaEvent",
+                "(Ljava/lang/String;Z)V",
+                jName.object<jstring>(),
+                static_cast<jboolean>(true)
             );
         });
     }
