@@ -26,6 +26,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 import android.widget.Toast;
+import android.content.Intent;
 
 import androidx.annotation.RequiresApi;
 
@@ -50,6 +51,19 @@ public class MainActivity extends QtActivity {
     private boolean serviceStarted = false;
     private boolean inFullScreen = false;
     private DonationDialog mDonationDialog = null;
+    private static MainActivity s_instance;
+
+// В методе onCreate(Bundle savedInstanceState) добавьте строку:
+// s_instance = this;
+
+public static void sendKritaEvent(String eventName, boolean state) {
+    if (s_instance != null) {
+        Intent intent = new Intent("org.krita.android.EVENT");
+        intent.putExtra("event_name", eventName);
+        intent.putExtra("state", state);
+        s_instance.sendBroadcast(intent);
+    }
+}
 
     @Override
     @SuppressLint("MissingSuperCall")
