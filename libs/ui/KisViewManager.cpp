@@ -664,6 +664,7 @@ void KisViewManager::setCurrentView(KisView *view)
                 if (node == activeNode()) kritaSendNode(node);
             });
         }
+    }
 #endif
 
     Q_EMIT viewChanged();
