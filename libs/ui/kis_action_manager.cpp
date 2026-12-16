@@ -28,6 +28,9 @@
 #include "QFile"
 #include <QDomDocument>
 #include <QDomElement>
+#ifdef Q_OS_ANDROID
+#include <QAndroidJniObject>
+#endif
 
 class Q_DECL_HIDDEN KisActionManager::Private {
 
@@ -132,6 +135,20 @@ void KisActionManager::addAction(const QString& name, KisAction* action)
 
     d->actions.append(action);
     action->setActionManager(this);
+#ifdef Q_OS_ANDROID
+    if (name == "erase_action" || name == "view_show_canvas_only") {
+        connect(action, &QAction::toggled, this, [name](bool checked) {
+            QAndroidJniObject jName = QAndroidJniObject::fromString(name);
+            QAndroidJniObject::callStaticMethod<void>(
+                "org/krita/android/MainActivity",
+                "sendKritaEvent",
+                "(Ljava/lang/String;Z)V",
+                jName.object<jstring>(),
+                static_cast<jboolean>(checked)
+            );
+        });
+    }
+#endif
 }
 
 void KisActionManager::takeAction(KisAction* action)
