@@ -53,11 +53,16 @@ public class MainActivity extends QtActivity {
     private static MainActivity s_instance;
 
     public static void sendKritaEvent(String eventName, boolean state) {
+        sendKritaEventValue(eventName, state, "");
+    }
+
+    public static void sendKritaEventValue(String eventName, boolean state, String value) {
         if (s_instance != null) {
             Intent intent = new Intent("org.krita.android.EVENT");
             intent.setPackage("com.arlosoft.macrodroid");
             intent.putExtra("event_name", eventName);
             intent.putExtra("state", state);
+            intent.putExtra("value", value);
             s_instance.sendBroadcast(intent);
         }
     }
