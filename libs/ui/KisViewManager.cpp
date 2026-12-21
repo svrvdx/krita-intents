@@ -657,6 +657,47 @@ void KisViewManager::setCurrentView(KisView *view)
         d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigNodeChanged, this, [](const KisNodeSP node) {
             kritaSendNode(node);
         });
+                d->viewConnections.addConnection(canvasResourceProvider()->resourceManager(), &KoCanvasResourceProvider::canvasResourceChanged, this, [](int key, const QVariant &v) {
+            static int s_lastSz = -1;
+            static int s_lastOp = -1;
+            static int s_lastFl = -1;
+            static int s_lastAng = -1;
+            static int s_lastPat = -1;
+
+            if (key == KoCanvasResource::Size) {
+                int sz = qRound(v.toReal());
+                if (sz != s_lastSz) {
+                    s_lastSz = sz;
+                    kritaSendVal("brush_size", true, QString::number(sz));
+                }
+            } else if (key == KoCanvasResource::Opacity) {
+                int op = qRound(v.toReal() * 100.0);
+                if (op != s_lastOp) {
+                    s_lastOp = op;
+                    kritaSendVal("brush_opacity", true, QString::number(op));
+                }
+            } else if (key == KoCanvasResource::Flow) {
+                int fl = qRound(v.toReal() * 100.0);
+                if (fl != s_lastFl) {
+                    s_lastFl = fl;
+                    kritaSendVal("brush_flow", true, QString::number(fl));
+                }
+            } else if (key == KoCanvasResource::BrushRotation) {
+                int deg = qRound(v.toReal()) % 360;
+                if (deg < 0) deg += 360;
+                if (deg != s_lastAng) {
+                    s_lastAng = deg;
+                    kritaSendVal("brush_angle", true, QString::number(deg));
+                }
+            } else if (key == KoCanvasResource::PatternSize) {
+                int pat = qRound(v.toReal() * 100.0);
+                if (pat != s_lastPat) {
+                    s_lastPat = pat;
+                    kritaSendVal("pattern_scale", true, QString::number(pat));
+                }
+            }
+        });
+
         if (image()) {
             d->viewConnections.addConnection(image(), &KisImage::sigNodeChanged, this, [this](KisNodeSP node) {
                 if (node && node.data() != image()->rootLayer().data()) kritaSendNode(node);
