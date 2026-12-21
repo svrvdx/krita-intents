@@ -718,10 +718,12 @@ void KisViewManager::setCurrentView(KisView *view)
             if (preset && preset->updateProxy()) {
                 d->viewConnections.addUniqueConnection(preset->updateProxy(), &KisPaintOpPresetUpdateProxy::sigSettingsChanged, this, [this]() {
                     kritaCheckBrushParams(canvasResourceProvider()->currentPreset());
-                });
-            }
-    }
+                 });
+             }
+         });
+     }
 #endif
+
 
     Q_EMIT viewChanged();
 }
