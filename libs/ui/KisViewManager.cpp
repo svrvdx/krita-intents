@@ -730,7 +730,7 @@ void KisViewManager::setCurrentView(KisView *view)
                     s_lastAng = deg;
                     kritaSendVal("brush_angle", true, QString::number(deg));
                 }
-            } else if (key == KoCanvasResource::PatternScale) {
+            } else if (key == KoCanvasResource::PatternSize) {
                 int pat = qRound(v.toReal() * 100.0);
                 if (pat != s_lastPat) {
                     s_lastPat = pat;
