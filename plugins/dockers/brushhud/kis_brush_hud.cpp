@@ -238,8 +238,8 @@ void KisBrushHud::updateProperties()
                 });
             }
 #endif
-        }
-
+    }
+    }
     m_d->propertiesLayout->addStretch();
 }
 
