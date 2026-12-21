@@ -15,6 +15,9 @@ import android.app.ApplicationExitInfo;
 import android.app.ForegroundServiceStartNotAllowedException;
 import android.app.ServiceStartNotAllowedException;
 import android.content.Intent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
@@ -91,7 +94,20 @@ public class MainActivity extends QtActivity {
             s_instance.sendBroadcast(intent);
         }
     }
+    public static native void nativeOnMacroCommand(String cmd, String value);
 
+    private final BroadcastReceiver mMacroReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if ("org.krita.android.COMMAND".equals(intent.getAction())) {
+                String cmd = intent.getStringExtra("cmd");
+                String val = intent.getStringExtra("value");
+                if (cmd != null) {
+                    nativeOnMacroCommand(cmd, val != null ? val : "");
+                }
+            }
+        }
+    };
     @Override
     @SuppressLint("MissingSuperCall")
     public void onCreate(Bundle savedInstanceState) {
@@ -111,6 +127,12 @@ public class MainActivity extends QtActivity {
 
         super.onCreate(savedInstanceState);
         s_instance = this;
+        IntentFilter filter = new IntentFilter("org.krita.android.COMMAND");
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    registerReceiver(mMacroReceiver, filter, Context.RECEIVER_EXPORTED);
+} else {
+    registerReceiver(mMacroReceiver, filter);
+}
         Log.i(TAG, "TouchSlop: " + ViewConfiguration.get(this).getScaledTouchSlop());
         Log.i(TAG, "LibsLoaded");
         haveLibsLoaded = true;
@@ -208,7 +230,9 @@ public class MainActivity extends QtActivity {
 
         Log.i(TAG, "[onDestroy]");
         startServiceGeneric(DocumentSaverService.KILL_PROCESS);
-
+        try {
+            unregisterReceiver(mMacroReceiver);
+        } catch (Exception ignored) {}
         super.onDestroy();
     }
 
