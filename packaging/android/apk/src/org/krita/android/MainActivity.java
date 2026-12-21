@@ -70,6 +70,17 @@ public class MainActivity extends QtActivity {
         }
     }
 
+    public static void sendKritaParamEvent(String paramName, String val) {
+        if (s_instance != null) {
+            Intent intent = new Intent("org.krita.android.EVENT");
+            intent.setPackage("com.arlosoft.macrodroid");
+            intent.putExtra("event_name", "brush_param_changed");
+            intent.putExtra("param_name", paramName);
+            intent.putExtra("value", val);
+            s_instance.sendBroadcast(intent);
+        }
+    }
+
     public static void sendKritaEventValue(String eventName, boolean state, String value) {
         if (s_instance != null) {
             Intent intent = new Intent("org.krita.android.EVENT");
