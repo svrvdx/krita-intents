@@ -17,6 +17,8 @@
 #include "KisViewManager.h"
 #ifdef Q_OS_ANDROID
 #include <QAndroidJniObject>
+#include <jni.h>
+#include <QMetaObject>
 #include <kis_properties_configuration.h>
 #include <brushengine/kis_paintop_settings.h>
 #endif
@@ -493,6 +495,54 @@ static void kritaSendNode(const KisNodeSP node) {
         static_cast<jboolean>(alphaLock)
     );
 }
+static KisViewManager *s_activeViewManager = nullptr;
+
+static KisNodeSP findNodeByName(KisNodeSP root, const QString &name) {
+    if (!root) return nullptr;
+    if (root->name() == name) return root;
+    for (int i = 0; i < root->childCount(); ++i) {
+        KisNodeSP found = findNodeByName(root->at(i), name);
+        if (found) return found;
+    }
+    return nullptr;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_org_krita_android_MainActivity_nativeOnMacroCommand(JNIEnv *env, jclass, jstring jCmd, jstring jVal) {
+    if (!s_activeViewManager) return;
+    const char *cCmd = env->GetStringUTFChars(jCmd, nullptr);
+    const char *cVal = env->GetStringUTFChars(jVal, nullptr);
+    QString cmd = QString::fromUtf8(cCmd);
+    QString val = QString::fromUtf8(cVal);
+    env->ReleaseStringUTFChars(jCmd, cCmd);
+    env->ReleaseStringUTFChars(jVal, cVal);
+
+    QMetaObject::invokeMethod(s_activeViewManager, [cmd, val]() {
+        if (!s_activeViewManager) return;
+
+        if (cmd == "action") {
+            QAction *act = s_activeViewManager->actionManager()->actionByName(val);
+            if (act) act->trigger();
+        } else if (cmd == "brush_size" && s_activeViewManager->canvasResourceProvider()) {
+            s_activeViewManager->canvasResourceProvider()->setSize(val.toDouble());
+        } else if (cmd == "brush_opacity" && s_activeViewManager->canvasResourceProvider()) {
+            s_activeViewManager->canvasResourceProvider()->setOpacity(val.toDouble() / 100.0);
+        } else if (cmd == "brush_flow" && s_activeViewManager->canvasResourceProvider()) {
+            s_activeViewManager->canvasResourceProvider()->setFlow(val.toDouble() / 100.0);
+        } else if (cmd == "brush_angle" && s_activeViewManager->canvasResourceProvider()) {
+            s_activeViewManager->canvasResourceProvider()->resourceManager()->setResource(KoCanvasResource::BrushRotation, val.toDouble());
+        } else if (cmd == "select_layer" && s_activeViewManager->image() && s_activeViewManager->nodeManager()) {
+            KisNodeSP target = findNodeByName(s_activeViewManager->image()->rootLayer(), val);
+            if (target) {
+                s_activeViewManager->nodeManager()->slotNonUiActivatedNode(target);
+            }
+        } else if (cmd == "layer_opacity" && s_activeViewManager->activeNode()) {
+            int op = qBound(0, qRound(val.toDouble() * 255.0 / 100.0), 255);
+            s_activeViewManager->activeNode()->setOpacity(op);
+            s_activeViewManager->activeNode()->setDirty();
+        }
+    }, Qt::QueuedConnection);
+}
 #endif
 
 void KisViewManager::setCurrentView(KisView *view)
@@ -648,6 +698,7 @@ void KisViewManager::setCurrentView(KisView *view)
 
 #ifdef Q_OS_ANDROID
     if (d->currentImageView) {
+        s_activeViewManager = this;
         d->viewConnections.addConnection(&d->toolManager, &KoToolManager::changedTool, this, [this](KoCanvasController*) {
             kritaSendVal("tool_changed", true, d->toolManager.activeToolId());
         });
