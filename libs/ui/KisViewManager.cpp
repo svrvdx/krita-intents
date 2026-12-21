@@ -722,7 +722,20 @@ KisCanvasResourceProvider * KisViewManager::canvasResourceProvider()
 {
     return &d->canvasResourceProvider;
 }
-
+#ifdef Q_OS_ANDROID
+void KisViewManager::sendAndroidParam(const QString &key, const QString &val)
+{
+    QAndroidJniObject jKey = QAndroidJniObject::fromString(key);
+    QAndroidJniObject jVal = QAndroidJniObject::fromString(val);
+    QAndroidJniObject::callStaticMethod<void>(
+        "org/krita/android/MainActivity",
+        "sendKritaParamEvent",
+        "(Ljava/lang/String;Ljava/lang/String;)V",
+        jKey.object<jstring>(),
+        jVal.object<jstring>()
+    );
+}
+#endif
 KisCanvas2 * KisViewManager::canvasBase() const
 {
     if (d && d->currentImageView) {
