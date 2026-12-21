@@ -32,9 +32,6 @@
 #include "kis_elided_label.h"
 
 #include "kis_canvas2.h"
-#ifdef Q_OS_ANDROID
-#include <QAndroidJniObject>
-#endif
 
 #include "KisViewManager.h"
 #include "kactioncollection.h"
@@ -225,7 +222,7 @@ void KisBrushHud::updateProperties()
 #ifdef Q_OS_ANDROID
             QString propId = property->id();
             if (propId != "size" && propId != "opacity" && propId != "flow" && propId != "angle") {
-                m_d->presetConnections.addConnection(property.data(), &KisUniformPaintOpProperty::valueChanged, this, [propId](const QVariant &v) {
+                m_d->presetConnections.addConnection(property.data(), &KisUniformPaintOpProperty::valueChanged, this, [this, propId](const QVariant &v) {
                     QString strVal;
                     if (v.type() == QVariant::Double) {
                         strVal = QString::number(v.toDouble(), 'f', 2);
@@ -234,15 +231,10 @@ void KisBrushHud::updateProperties()
                     } else {
                         strVal = v.toString();
                     }
-                    QAndroidJniObject jKey = QAndroidJniObject::fromString(propId);
-                    QAndroidJniObject jVal = QAndroidJniObject::fromString(strVal);
-                    QAndroidJniObject::callStaticMethod<void>(
-                        "org/krita/android/MainActivity",
-                        "sendKritaParamEvent",
-                        "(Ljava/lang/String;Ljava/lang/String;)V",
-                        jKey.object<jstring>(),
-                        jVal.object<jstring>()
-                    );
+                    KisCanvas2 *canvas = dynamic_cast<KisCanvas2*>(m_d->provider->canvas());
+                    if (canvas && canvas->viewManager()) {
+                        canvas->viewManager()->sendAndroidParam(propId, strVal);
+                    }
                 });
             }
 #endif
