@@ -38,6 +38,11 @@
 
 #include "kis_debug.h"
 
+#ifdef Q_OS_ANDROID
+#include <QDoubleSpinBox>
+#include <QSpinBox>
+#include <QElapsedTimer>
+#endif
 
 struct KisBrushHud::Private
 {
@@ -221,20 +226,33 @@ void KisBrushHud::updateProperties()
             m_d->propertiesLayout->addWidget(w);
 #ifdef Q_OS_ANDROID
             QString propId = property->id();
-            if (propId != "size" && propId != "opacity" && propId != "flow" && propId != "angle") {
-                m_d->presetConnections.addConnection(property.data(), &KisUniformPaintOpProperty::valueChanged, this, [this, propId](const QVariant &v) {
-                    QString strVal;
-                    if (v.type() == QVariant::Double) {
-                        strVal = QString::number(v.toDouble(), 'f', 2);
-                    } else if (v.type() == QVariant::Bool) {
-                        strVal = v.toBool() ? "true" : "false";
+            auto sendHudLive = [this, propId](const QString &strVal) {
+                static QElapsedTimer s_hudTimer;
+                if (!s_hudTimer.isValid()) s_hudTimer.start();
+                if (s_hudTimer.elapsed() < 50) return;
+                s_hudTimer.restart();
+
+                KisCanvas2 *canvas = dynamic_cast<KisCanvas2*>(m_d->provider->canvas());
+                if (canvas && canvas->viewManager()) {
+                    if (propId == "size") {
+                        canvas->viewManager()->sendAndroidParam("brush_size_hud", strVal);
                     } else {
-                        strVal = v.toString();
-                    }
-                    KisCanvas2 *canvas = dynamic_cast<KisCanvas2*>(m_d->provider->canvas());
-                    if (canvas && canvas->viewManager()) {
                         canvas->viewManager()->sendAndroidParam(propId, strVal);
                     }
+                }
+            };
+
+            if (QDoubleSpinBox *dsb = w->findChild<QDoubleSpinBox*>()) {
+                connect(dsb, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [sendHudLive](double val) {
+                    sendHudLive(QString::number(val, 'f', 2));
+                });
+            } else if (QSpinBox *sb = w->findChild<QSpinBox*>()) {
+                connect(sb, QOverload<int>::of(&QSpinBox::valueChanged), this, [sendHudLive](int val) {
+                    sendHudLive(QString::number(val));
+                });
+            } else {
+                m_d->presetConnections.addConnection(property.data(), &KisUniformPaintOpProperty::valueChanged, this, [sendHudLive](const QVariant &v) {
+                    sendHudLive(v.type() == QVariant::Bool ? (v.toBool() ? "true" : "false") : v.toString());
                 });
             }
 #endif
