@@ -512,7 +512,7 @@ static void kritaCheckBrushParams(KisPaintOpPresetSP preset) {
     for (auto it = curProps.constBegin(); it != curProps.constEnd(); ++it) {
         const QString &key = it.key();
         // Пропускаем тяжелые внутренние XML/массивы кривых, оставляем числа и галочки
-        if (key.contains("Curve") || key.contains("xml") || key.contains("Embedded")) continue;
+        if (key.contains("Curve") || key.contains("xml") || key.contains("Embedded") || key == "brush_definition") continue;
 
         const QVariant &newVal = it.value();
         if (!s_lastBrushProps.contains(key) || s_lastBrushProps.value(key) != newVal) {
@@ -699,14 +699,43 @@ void KisViewManager::setCurrentView(KisView *view)
             kritaSendVal("tool_changed", true, d->toolManager.activeToolId());
         });
         d->viewConnections.addConnection(canvasResourceProvider()->resourceManager(), &KoCanvasResourceProvider::canvasResourceChanged, this, [](int key, const QVariant &v) {
+            static int s_lastSz = -1;
+            static int s_lastOp = -1;
+            static int s_lastFl = -1;
+            static int s_lastAng = -1;
+            static int s_lastPat = -1;
+
             if (key == KoCanvasResource::Size) {
-                kritaSendVal("brush_size", true, QString::number(qRound(v.toReal())));
+                int sz = qRound(v.toReal());
+                if (sz != s_lastSz) {
+                    s_lastSz = sz;
+                    kritaSendVal("brush_size", true, QString::number(sz));
+                }
             } else if (key == KoCanvasResource::Opacity) {
-                kritaSendVal("brush_opacity", true, QString::number(qRound(v.toReal() * 100.0)));
+                int op = qRound(v.toReal() * 100.0);
+                if (op != s_lastOp) {
+                    s_lastOp = op;
+                    kritaSendVal("brush_opacity", true, QString::number(op));
+                }
+            } else if (key == KoCanvasResource::Flow) {
+                int fl = qRound(v.toReal() * 100.0);
+                if (fl != s_lastFl) {
+                    s_lastFl = fl;
+                    kritaSendVal("brush_flow", true, QString::number(fl));
+                }
             } else if (key == KoCanvasResource::BrushRotation) {
                 int deg = qRound(v.toReal() * 180.0 / 3.14159265358979323846);
                 if (deg < 0) deg += 360;
-                kritaSendVal("brush_angle", true, QString::number(deg));
+                if (deg != s_lastAng) {
+                    s_lastAng = deg;
+                    kritaSendVal("brush_angle", true, QString::number(deg));
+                }
+            } else if (key == KoCanvasResource::PatternScale) {
+                int pat = qRound(v.toReal() * 100.0);
+                if (pat != s_lastPat) {
+                    s_lastPat = pat;
+                    kritaSendVal("pattern_scale", true, QString::number(pat));
+                }
             }
         });
 
