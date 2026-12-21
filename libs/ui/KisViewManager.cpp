@@ -495,23 +495,55 @@ static void kritaSendNode(const KisNodeSP node) {
 }
 static QMap<QString, QVariant> s_lastBrushProps;
 static QString s_lastBrushPresetName;
+static int s_hudLastSz = -1;
+static int s_hudLastOp = -1;
+static int s_hudLastFl = -1;
+static int s_hudLastPat = -1;
 
 static void kritaCheckBrushParams(KisPaintOpPresetSP preset) {
     if (!preset || !preset->settings()) return;
-    QMap<QString, QVariant> curProps = preset->settings()->getProperties();
+    KisPaintOpSettingsSP settings = preset->settings();
+    QMap<QString, QVariant> curProps = settings->getProperties();
     QString curName = preset->name();
 
-    // Если выбрали другую кисть — просто запоминаем её базу без спама всеми 50 параметрами
     if (curName != s_lastBrushPresetName || s_lastBrushProps.isEmpty()) {
         s_lastBrushPresetName = curName;
         s_lastBrushProps = curProps;
+        s_hudLastSz = -1; s_hudLastOp = -1; s_hudLastFl = -1; s_hudLastPat = -1;
         kritaSendVal("brush_preset_changed", true, curName);
         return;
     }
 
+    // 1. Размер, непрозрачность, нажим и масштаб узора в реальном времени при движении ползунка HUD
+    int curSz = qRound(settings->paintOpSize());
+    if (curSz != s_hudLastSz) {
+        s_hudLastSz = curSz;
+        kritaSendVal("brush_size", true, QString::number(curSz));
+    }
+
+    int curOp = qRound(settings->paintOpOpacity() * 100.0);
+    if (curOp != s_hudLastOp) {
+        s_hudLastOp = curOp;
+        kritaSendVal("brush_opacity", true, QString::number(curOp));
+    }
+
+    int curFl = qRound(settings->paintOpFlow() * 100.0);
+    if (curFl != s_hudLastFl) {
+        s_hudLastFl = curFl;
+        kritaSendVal("brush_flow", true, QString::number(curFl));
+    }
+
+    if (curProps.contains("Texture/Pattern/Scale")) {
+        int curPat = qRound(curProps.value("Texture/Pattern/Scale").toDouble() * 100.0);
+        if (curPat != s_hudLastPat) {
+            s_hudLastPat = curPat;
+            kritaSendVal("pattern_scale", true, QString::number(curPat));
+        }
+    }
+
+    // 2. Остальные параметры движка кисти (Длина размазывания, Интервал и т.д.)
     for (auto it = curProps.constBegin(); it != curProps.constEnd(); ++it) {
         const QString &key = it.key();
-        // Пропускаем тяжелые внутренние XML/массивы кривых, оставляем числа и галочки
         if (key.contains("Curve") || key.contains("xml") || key.contains("Embedded") || key == "brush_definition") continue;
 
         const QVariant &newVal = it.value();
@@ -540,6 +572,7 @@ static void kritaCheckBrushParams(KisPaintOpPresetSP preset) {
     }
     s_lastBrushProps = curProps;
 }
+
 #endif
 
 void KisViewManager::setCurrentView(KisView *view)
@@ -724,7 +757,7 @@ void KisViewManager::setCurrentView(KisView *view)
                     kritaSendVal("brush_flow", true, QString::number(fl));
                 }
             } else if (key == KoCanvasResource::BrushRotation) {
-                int deg = qRound(v.toReal() * 180.0 / 3.14159265358979323846);
+                int deg = qRound(v.toReal()) % 360;
                 if (deg < 0) deg += 360;
                 if (deg != s_lastAng) {
                     s_lastAng = deg;
