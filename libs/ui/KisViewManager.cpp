@@ -493,86 +493,6 @@ static void kritaSendNode(const KisNodeSP node) {
         static_cast<jboolean>(alphaLock)
     );
 }
-static QMap<QString, QVariant> s_lastBrushProps;
-static QString s_lastBrushPresetName;
-static int s_hudLastSz = -1;
-static int s_hudLastOp = -1;
-static int s_hudLastFl = -1;
-static int s_hudLastPat = -1;
-
-static void kritaCheckBrushParams(KisPaintOpPresetSP preset) {
-    if (!preset || !preset->settings()) return;
-    KisPaintOpSettingsSP settings = preset->settings();
-    QMap<QString, QVariant> curProps = settings->getProperties();
-    QString curName = preset->name();
-
-    if (curName != s_lastBrushPresetName || s_lastBrushProps.isEmpty()) {
-        s_lastBrushPresetName = curName;
-        s_lastBrushProps = curProps;
-        s_hudLastSz = -1; s_hudLastOp = -1; s_hudLastFl = -1; s_hudLastPat = -1;
-        kritaSendVal("brush_preset_changed", true, curName);
-        return;
-    }
-
-    // 1. Размер, непрозрачность, нажим и масштаб узора в реальном времени при движении ползунка HUD
-    int curSz = qRound(settings->paintOpSize());
-    if (curSz != s_hudLastSz) {
-        s_hudLastSz = curSz;
-        kritaSendVal("brush_size", true, QString::number(curSz));
-    }
-
-    int curOp = qRound(settings->paintOpOpacity() * 100.0);
-    if (curOp != s_hudLastOp) {
-        s_hudLastOp = curOp;
-        kritaSendVal("brush_opacity", true, QString::number(curOp));
-    }
-
-    int curFl = qRound(settings->paintOpFlow() * 100.0);
-    if (curFl != s_hudLastFl) {
-        s_hudLastFl = curFl;
-        kritaSendVal("brush_flow", true, QString::number(curFl));
-    }
-
-    if (curProps.contains("Texture/Pattern/Scale")) {
-        int curPat = qRound(curProps.value("Texture/Pattern/Scale").toDouble() * 100.0);
-        if (curPat != s_hudLastPat) {
-            s_hudLastPat = curPat;
-            kritaSendVal("pattern_scale", true, QString::number(curPat));
-        }
-    }
-
-    // 2. Остальные параметры движка кисти (Длина размазывания, Интервал и т.д.)
-    for (auto it = curProps.constBegin(); it != curProps.constEnd(); ++it) {
-        const QString &key = it.key();
-        if (key.contains("Curve") || key.contains("xml") || key.contains("Embedded") || key == "brush_definition") continue;
-
-        const QVariant &newVal = it.value();
-        if (!s_lastBrushProps.contains(key) || s_lastBrushProps.value(key) != newVal) {
-            QString strVal;
-            if (newVal.type() == QVariant::Double) {
-                strVal = QString::number(newVal.toDouble(), 'f', 2);
-            } else if (newVal.type() == QVariant::Bool) {
-                strVal = newVal.toBool() ? "true" : "false";
-            } else {
-                strVal = newVal.toString();
-            }
-
-            if (strVal.length() < 40) {
-                QAndroidJniObject jKey = QAndroidJniObject::fromString(key);
-                QAndroidJniObject jVal = QAndroidJniObject::fromString(strVal);
-                QAndroidJniObject::callStaticMethod<void>(
-                    "org/krita/android/MainActivity",
-                    "sendKritaParamEvent",
-                    "(Ljava/lang/String;Ljava/lang/String;)V",
-                    jKey.object<jstring>(),
-                    jVal.object<jstring>()
-                );
-            }
-        }
-    }
-    s_lastBrushProps = curProps;
-}
-
 #endif
 
 void KisViewManager::setCurrentView(KisView *view)
@@ -731,47 +651,9 @@ void KisViewManager::setCurrentView(KisView *view)
         d->viewConnections.addConnection(&d->toolManager, &KoToolManager::changedTool, this, [this](KoCanvasController*) {
             kritaSendVal("tool_changed", true, d->toolManager.activeToolId());
         });
-        d->viewConnections.addConnection(canvasResourceProvider()->resourceManager(), &KoCanvasResourceProvider::canvasResourceChanged, this, [](int key, const QVariant &v) {
-            static int s_lastSz = -1;
-            static int s_lastOp = -1;
-            static int s_lastFl = -1;
-            static int s_lastAng = -1;
-            static int s_lastPat = -1;
-
-            if (key == KoCanvasResource::Size) {
-                int sz = qRound(v.toReal());
-                if (sz != s_lastSz) {
-                    s_lastSz = sz;
-                    kritaSendVal("brush_size", true, QString::number(sz));
-                }
-            } else if (key == KoCanvasResource::Opacity) {
-                int op = qRound(v.toReal() * 100.0);
-                if (op != s_lastOp) {
-                    s_lastOp = op;
-                    kritaSendVal("brush_opacity", true, QString::number(op));
-                }
-            } else if (key == KoCanvasResource::Flow) {
-                int fl = qRound(v.toReal() * 100.0);
-                if (fl != s_lastFl) {
-                    s_lastFl = fl;
-                    kritaSendVal("brush_flow", true, QString::number(fl));
-                }
-            } else if (key == KoCanvasResource::BrushRotation) {
-                int deg = qRound(v.toReal()) % 360;
-                if (deg < 0) deg += 360;
-                if (deg != s_lastAng) {
-                    s_lastAng = deg;
-                    kritaSendVal("brush_angle", true, QString::number(deg));
-                }
-            } else if (key == KoCanvasResource::PatternSize) {
-                int pat = qRound(v.toReal() * 100.0);
-                if (pat != s_lastPat) {
-                    s_lastPat = pat;
-                    kritaSendVal("pattern_scale", true, QString::number(pat));
-                }
-            }
+        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigPaintOpPresetChanged, this, [](KisPaintOpPresetSP preset) {
+            if (preset) kritaSendVal("brush_preset_changed", true, preset->name());
         });
-
         d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigNodeChanged, this, [](const KisNodeSP node) {
             kritaSendNode(node);
         });
@@ -780,14 +662,6 @@ void KisViewManager::setCurrentView(KisView *view)
                 if (node && node.data() != image()->rootLayer().data()) kritaSendNode(node);
             });
         }
-        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigPaintOpPresetChanged, this, [this](KisPaintOpPresetSP preset) {
-            kritaCheckBrushParams(preset);
-            if (preset && preset->updateProxy()) {
-                d->viewConnections.addUniqueConnection(preset->updateProxy(), &KisPaintOpPresetUpdateProxy::sigSettingsChanged, this, [this]() {
-                    kritaCheckBrushParams(canvasResourceProvider()->currentPreset());
-                 });
-             }
-         });
      }
 #endif
 
