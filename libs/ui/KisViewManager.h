@@ -88,6 +88,9 @@ public:  // Krita specific interfaces
     KisStatusBar *statusBar() const;
 
     KisPaintopBox* paintOpBox() const;
+#ifdef Q_OS_ANDROID
+    void sendAndroidParam(const QString &key, const QString &val);
+#endif
 
     /// create a new progress updater
     QPointer<KoUpdater> createUnthreadedUpdater(const QString &name);
