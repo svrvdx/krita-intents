@@ -17,6 +17,8 @@
 #include "KisViewManager.h"
 #ifdef Q_OS_ANDROID
 #include <QAndroidJniObject>
+#include <kis_properties_configuration.h>
+#include <brushengine/kis_paintop_settings.h>
 #endif
 #include <QPrinter>
 
@@ -491,6 +493,53 @@ static void kritaSendNode(const KisNodeSP node) {
         static_cast<jboolean>(alphaLock)
     );
 }
+static QMap<QString, QVariant> s_lastBrushProps;
+static QString s_lastBrushPresetName;
+
+static void kritaCheckBrushParams(KisPaintOpPresetSP preset) {
+    if (!preset || !preset->settings()) return;
+    QMap<QString, QVariant> curProps = preset->settings()->getProperties();
+    QString curName = preset->name();
+
+    // Если выбрали другую кисть — просто запоминаем её базу без спама всеми 50 параметрами
+    if (curName != s_lastBrushPresetName || s_lastBrushProps.isEmpty()) {
+        s_lastBrushPresetName = curName;
+        s_lastBrushProps = curProps;
+        kritaSendVal("brush_preset_changed", true, curName);
+        return;
+    }
+
+    for (auto it = curProps.constBegin(); it != curProps.constEnd(); ++it) {
+        const QString &key = it.key();
+        // Пропускаем тяжелые внутренние XML/массивы кривых, оставляем числа и галочки
+        if (key.contains("Curve") || key.contains("xml") || key.contains("Embedded")) continue;
+
+        const QVariant &newVal = it.value();
+        if (!s_lastBrushProps.contains(key) || s_lastBrushProps.value(key) != newVal) {
+            QString strVal;
+            if (newVal.type() == QVariant::Double) {
+                strVal = QString::number(newVal.toDouble(), 'f', 2);
+            } else if (newVal.type() == QVariant::Bool) {
+                strVal = newVal.toBool() ? "true" : "false";
+            } else {
+                strVal = newVal.toString();
+            }
+
+            if (strVal.length() < 40) {
+                QAndroidJniObject jKey = QAndroidJniObject::fromString(key);
+                QAndroidJniObject jVal = QAndroidJniObject::fromString(strVal);
+                QAndroidJniObject::callStaticMethod<void>(
+                    "org/krita/android/MainActivity",
+                    "sendKritaParamEvent",
+                    "(Ljava/lang/String;Ljava/lang/String;)V",
+                    jKey.object<jstring>(),
+                    jVal.object<jstring>()
+                );
+            }
+        }
+    }
+    s_lastBrushProps = curProps;
+}
 #endif
 
 void KisViewManager::setCurrentView(KisView *view)
@@ -664,6 +713,13 @@ void KisViewManager::setCurrentView(KisView *view)
                 if (node && node.data() != image()->rootLayer().data()) kritaSendNode(node);
             });
         }
+        d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigPaintOpPresetChanged, this, [this](KisPaintOpPresetSP preset) {
+            kritaCheckBrushParams(preset);
+            if (preset && preset->updateProxy()) {
+                d->viewConnections.addUniqueConnection(preset->updateProxy(), &KisPaintOpPresetUpdateProxy::sigSettingsChanged, this, [this]() {
+                    kritaCheckBrushParams(canvasResourceProvider()->currentPreset());
+                });
+            }
     }
 #endif
 
