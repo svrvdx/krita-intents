@@ -703,8 +703,13 @@ void KisViewManager::setCurrentView(KisView *view)
                 kritaSendVal("brush_size", true, QString::number(qRound(v.toReal())));
             } else if (key == KoCanvasResource::Opacity) {
                 kritaSendVal("brush_opacity", true, QString::number(qRound(v.toReal() * 100.0)));
+            } else if (key == KoCanvasResource::BrushRotation) {
+                int deg = qRound(v.toReal() * 180.0 / 3.14159265358979323846);
+                if (deg < 0) deg += 360;
+                kritaSendVal("brush_angle", true, QString::number(deg));
             }
         });
+
         d->viewConnections.addConnection(canvasResourceProvider(), &KisCanvasResourceProvider::sigNodeChanged, this, [](const KisNodeSP node) {
             kritaSendNode(node);
         });
