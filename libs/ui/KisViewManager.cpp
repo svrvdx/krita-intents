@@ -661,7 +661,7 @@ void KisViewManager::setCurrentView(KisView *view)
         });
         if (image()) {
             d->viewConnections.addConnection(image(), &KisImage::sigNodeChanged, this, [this](KisNodeSP node) {
-                if (node && node != image()->rootLayer()) kritaSendNode(node);
+                if (node && node.data() != image()->rootLayer().data()) kritaSendNode(node);
             });
         }
     }
