@@ -61,7 +61,6 @@ public class MainActivity extends QtActivity {
     public static void sendKritaLayerEvent(String layerName, int opacityPercent, boolean locked, boolean visible, boolean inheritAlpha, boolean alphaLocked) {
         if (s_instance != null) {
             Intent intent = new Intent("org.krita.android.EVENT");
-            intent.setPackage("com.arlosoft.macrodroid");
             intent.putExtra("event_name", "layer_changed");
             intent.putExtra("layer_name", layerName);
             intent.putExtra("layer_opacity", String.valueOf(opacityPercent));
@@ -69,6 +68,9 @@ public class MainActivity extends QtActivity {
             intent.putExtra("layer_visible", visible);
             intent.putExtra("layer_inherit_alpha", inheritAlpha);
             intent.putExtra("alpha_locked", alphaLocked);
+            intent.setPackage("com.arlosoft.macrodroid");
+            s_instance.sendBroadcast(intent);
+            intent.setPackage("com.svrvdx.kripie");
             s_instance.sendBroadcast(intent);
         }
     }
@@ -76,10 +78,12 @@ public class MainActivity extends QtActivity {
     public static void sendKritaParamEvent(String paramName, String val) {
         if (s_instance != null) {
             Intent intent = new Intent("org.krita.android.EVENT");
-            intent.setPackage("com.arlosoft.macrodroid");
             intent.putExtra("event_name", "brush_param_changed");
             intent.putExtra("param_name", paramName);
             intent.putExtra("value", val);
+            intent.setPackage("com.arlosoft.macrodroid");
+            s_instance.sendBroadcast(intent);
+            intent.setPackage("com.svrvdx.kripie");
             s_instance.sendBroadcast(intent);
         }
     }
@@ -87,10 +91,12 @@ public class MainActivity extends QtActivity {
     public static void sendKritaEventValue(String eventName, boolean state, String value) {
         if (s_instance != null) {
             Intent intent = new Intent("org.krita.android.EVENT");
-            intent.setPackage("com.arlosoft.macrodroid");
             intent.putExtra("event_name", eventName);
             intent.putExtra("state", state);
             intent.putExtra("value", value);
+            intent.setPackage("com.arlosoft.macrodroid");
+            s_instance.sendBroadcast(intent);
+            intent.setPackage("com.svrvdx.kripie");
             s_instance.sendBroadcast(intent);
         }
     }
