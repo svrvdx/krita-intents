@@ -787,12 +787,9 @@ void KisViewManager::setCurrentView(KisView *view)
             d->viewConnections.addConnection(image(), &KisImage::sigNodeChanged, this, [this](KisNodeSP node) {
                 if (node && node.data() != image()->rootLayer().data()) kritaSendNode(node);
             });
-            d->viewConnections.addConnection(image(), &KisImage::sigStrokeStarted, this, []() {
-                kritaSendVal("stroke_started", true, "1");
-            });
-            d->viewConnections.addConnection(image(), &KisImage::sigStrokeEndRequested, this, []() {
-                kritaSendVal("stroke_ended", true, "1");
-            });
+         d->viewConnections.addConnection(image(), &KisImage::sigImageModified, this, []() {
+             kritaSendVal("stroke_ended", true, "1");
+         });
         }
      }
 #endif
