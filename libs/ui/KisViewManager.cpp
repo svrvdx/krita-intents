@@ -541,14 +541,12 @@ Java_org_krita_android_MainActivity_nativeOnMacroCommand(JNIEnv *env, jclass, js
             int op = qBound(0, qRound(val.toDouble() * 255.0 / 100.0), 255);
             s_activeViewManager->activeNode()->setOpacity(op);
             s_activeViewManager->activeNode()->setDirty();
-            }
         } else if (cmd == "fg_color" && s_activeViewManager->canvasResourceProvider()) {
             QColor qc(val.startsWith("#") ? val : ("#" + val));
             if (qc.isValid()) {
                 KoColor kc(qc, s_activeViewManager->canvasResourceProvider()->fgColor().colorSpace());
                 s_activeViewManager->canvasResourceProvider()->setFGColor(kc);
             }
-        }
         } else if (cmd == "bg_color" && s_activeViewManager->canvasResourceProvider()) {
             QColor qc(val.startsWith("#") ? val : ("#" + val));
             if (qc.isValid()) {
@@ -788,6 +786,12 @@ void KisViewManager::setCurrentView(KisView *view)
         if (image()) {
             d->viewConnections.addConnection(image(), &KisImage::sigNodeChanged, this, [this](KisNodeSP node) {
                 if (node && node.data() != image()->rootLayer().data()) kritaSendNode(node);
+            });
+            d->viewConnections.addConnection(image(), &KisImage::sigStrokeStarted, this, []() {
+                kritaSendVal("stroke_started", true, "1");
+            });
+            d->viewConnections.addConnection(image(), &KisImage::sigStrokeEndRequested, this, []() {
+                kritaSendVal("stroke_ended", true, "1");
             });
         }
      }
