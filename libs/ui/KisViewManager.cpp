@@ -19,6 +19,7 @@
 #include <QAndroidJniObject>
 #include <jni.h>
 #include <QMetaObject>
+#include <QMouseEvent>
 #include <KoColor.h>
 #include <kis_properties_configuration.h>
 #include <brushengine/kis_paintop_settings.h>
@@ -466,6 +467,22 @@ static void kritaSendVal(const QString &ev, bool st, const QString &val) {
         jVal.object<jstring>()
     );
 }
+class KritaCursorWatcher : public QObject {
+public:
+    explicit KritaCursorWatcher(QObject *parent = nullptr) : QObject(parent) {}
+protected:
+    bool eventFilter(QObject *obj, QEvent *event) override {
+        if (event->type() == QEvent::MouseButtonPress) {
+            QMouseEvent *me = static_cast<QMouseEvent*>(event);
+            if (me->button() == Qt::MiddleButton) {
+                QPoint gp = me->globalPos();
+                kritaSendVal("middle_click", true, QString("%1,%2").arg(gp.x()).arg(gp.y()));
+            }
+        }
+        return false; // не мешаем самой Krita обрабатывать клик
+    }
+};
+
 static void kritaSendNode(const KisNodeSP node) {
     if (!node) return;
     QAndroidJniObject jName = QAndroidJniObject::fromString(node->name());
@@ -790,6 +807,11 @@ void KisViewManager::setCurrentView(KisView *view)
          d->viewConnections.addConnection(image(), &KisImage::sigImageModified, this, []() {
              kritaSendVal("stroke_ended", true, "1");
          });
+        }
+        static bool s_watcherInstalled = false;
+        if (!s_watcherInstalled && qApp) {
+            qApp->installEventFilter(new KritaCursorWatcher(qApp));
+            s_watcherInstalled = true;
         }
      }
 #endif
