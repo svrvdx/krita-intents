@@ -20,6 +20,8 @@
 #include <jni.h>
 #include <QMetaObject>
 #include <QMouseEvent>
+#include <QTabletEvent>
+#include <QWidget>
 #include <KoColor.h>
 #include <kis_properties_configuration.h>
 #include <brushengine/kis_paintop_settings.h>
@@ -472,14 +474,25 @@ public:
     explicit KritaCursorWatcher(QObject *parent = nullptr) : QObject(parent) {}
 protected:
     bool eventFilter(QObject *obj, QEvent *event) override {
-        if (event->type() == QEvent::MouseButtonPress) {
-            QMouseEvent *me = static_cast<QMouseEvent*>(event);
-            if (me->button() == Qt::MiddleButton) {
-                QPoint gp = me->globalPos();
-                kritaSendVal("middle_click", true, QString("%1,%2").arg(gp.x()).arg(gp.y()));
+        if (event->type() == QEvent::TabletPress || event->type() == QEvent::MouseButtonPress) {
+            QWidget *w = qobject_cast<QWidget*>(obj);
+            if (!w || !w->inherits("KisCanvasWidgetBase")) return false;
+
+            if (event->type() == QEvent::TabletPress) {
+                QTabletEvent *te = static_cast<QTabletEvent*>(event);
+                if (te->button() == Qt::MiddleButton) {
+                    QPoint gp = te->globalPos();
+                    kritaSendVal("middle_click", true, QString("%1,%2").arg(gp.x()).arg(gp.y()));
+                }
+            } else {
+                QMouseEvent *me = static_cast<QMouseEvent*>(event);
+                if (me->button() == Qt::MiddleButton) {
+                    QPoint gp = me->globalPos();
+                    kritaSendVal("middle_click", true, QString("%1,%2").arg(gp.x()).arg(gp.y()));
+                }
             }
         }
-        return false; // не мешаем самой Krita обрабатывать клик
+        return false;
     }
 };
 
