@@ -19,6 +19,7 @@
 #include <QAndroidJniObject>
 #include <jni.h>
 #include <QMetaObject>
+#include <KoColor.h>
 #include <kis_properties_configuration.h>
 #include <brushengine/kis_paintop_settings.h>
 #endif
@@ -540,6 +541,20 @@ Java_org_krita_android_MainActivity_nativeOnMacroCommand(JNIEnv *env, jclass, js
             int op = qBound(0, qRound(val.toDouble() * 255.0 / 100.0), 255);
             s_activeViewManager->activeNode()->setOpacity(op);
             s_activeViewManager->activeNode()->setDirty();
+            }
+        } else if (cmd == "fg_color" && s_activeViewManager->canvasResourceProvider()) {
+            QColor qc(val.startsWith("#") ? val : ("#" + val));
+            if (qc.isValid()) {
+                KoColor kc(qc, s_activeViewManager->canvasResourceProvider()->fgColor().colorSpace());
+                s_activeViewManager->canvasResourceProvider()->setFGColor(kc);
+            }
+        }
+        } else if (cmd == "bg_color" && s_activeViewManager->canvasResourceProvider()) {
+            QColor qc(val.startsWith("#") ? val : ("#" + val));
+            if (qc.isValid()) {
+                KoColor kc(qc, s_activeViewManager->canvasResourceProvider()->bgColor().colorSpace());
+                s_activeViewManager->canvasResourceProvider()->setBGColor(kc);
+            }
         }
     }, Qt::QueuedConnection);
 }
@@ -752,6 +767,20 @@ void KisViewManager::setCurrentView(KisView *view)
                     s_lastPat = pat;
                     s_resTimer.restart();
                     kritaSendVal("pattern_scale", true, QString::number(pat));
+                }
+            } else if (key == KoCanvasResource::BackgroundColor) {
+                static QString s_lastBgHex;
+                QString hex = v.value<KoColor>().toQColor().name(QColor::HexRgb);
+                if (hex != s_lastBgHex) {
+                    s_lastBgHex = hex;
+                    kritaSendVal("bg_color", true, hex);
+                }
+            } else if (key == KoCanvasResource::ForegroundColor) {
+                static QString s_lastHex;
+                QString hex = v.value<KoColor>().toQColor().name(QColor::HexRgb);
+                if (hex != s_lastHex) {
+                    s_lastHex = hex;
+                    kritaSendVal("fg_color", true, hex);
                 }
             }
         });
